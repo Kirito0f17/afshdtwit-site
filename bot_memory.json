@@ -13,78 +13,24 @@
     "bb_squeeze": 1.0
   },
   "stats": {
-    "basics": {
-      "wins": 0,
-      "losses": 0
-    },
-    "sr_bounce": {
-      "wins": 0,
-      "losses": 0
-    },
-    "ema_cross": {
-      "wins": 0,
-      "losses": 0
-    },
-    "bb_rsi": {
-      "wins": 0,
-      "losses": 0
-    },
-    "patterns": {
-      "wins": 0,
-      "losses": 0
-    },
-    "breakout": {
-      "wins": 0,
-      "losses": 0
-    },
-    "divergence": {
-      "wins": 0,
-      "losses": 0
-    },
-    "engulfing": {
-      "wins": 0,
-      "losses": 0
-    },
-    "macd_flip": {
-      "wins": 0,
-      "losses": 0
-    },
-    "bb_squeeze": {
-      "wins": 0,
-      "losses": 0
-    }
+    "basics": { "wins": 0, "losses": 0 },
+    "sr_bounce": { "wins": 0, "losses": 0 },
+    "ema_cross": { "wins": 0, "losses": 0 },
+    "bb_rsi": { "wins": 0, "losses": 0 },
+    "patterns": { "wins": 0, "losses": 0 },
+    "breakout": { "wins": 0, "losses": 0 },
+    "divergence": { "wins": 0, "losses": 0 },
+    "engulfing": { "wins": 0, "losses": 0 },
+    "macd_flip": { "wins": 0, "losses": 0 },
+    "bb_squeeze": { "wins": 0, "losses": 0 }
   },
   "pairStats": {
-    "BTCUSDT": {
-      "wins": 0,
-      "losses": 0,
-      "pnl": 0.0
-    },
-    "ETHUSDT": {
-      "wins": 0,
-      "losses": 0,
-      "pnl": 0.0
-    },
-    "SOLUSDT": {
-      "wins": 0,
-      "losses": 0,
-      "pnl": 0.0
-    },
-    "EURUSDT": {
-      "wins": 0,
-      "losses": 0,
-      "pnl": 0.0
-    },
-    "BNBUSDT": {
-      "wins": 0,
-      "losses": 0,
-      "pnl": 0.0
-    },
-    "XRPUSDT": {
-      "wins": 0,
-      "losses": 0,
-      "pnl": 0.0
-    }
+    "BTCUSDT": { "wins": 0, "losses": 0, "pnl": 0.0 },
+    "ETHUSDT": { "wins": 0, "losses": 0, "pnl": 0.0 },
+    "SOLUSDT": { "wins": 0, "losses": 0, "pnl": 0.0 },
+    "EURUSDT": { "wins": 0, "losses": 0, "pnl": 0.0 },
+    "BNBUSDT": { "wins": 0, "losses": 0, "pnl": 0.0 },
+    "XRPUSDT": { "wins": 0, "losses": 0, "pnl": 0.0 }
   },
   "lastCandleTs": {
     "BTCUSDT": 0,
@@ -95,5 +41,7 @@
     "XRPUSDT": 0
   },
   "bestStrategy": null,
-  "lastUpdated": "2026-12-24T00:13:15.631538+00:00"
+  "lastSource": "",
+  "lastUpdated": "",
+  "recentLog": []
 }

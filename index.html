@@ -1162,7 +1162,20 @@
           Сохрани файл со всеми уроками, статистикой, журналом и памятью обучения бота — чтобы не потерять прогресс при очистке Safari.
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button class="btn-primary" id="syncGithubBtn" style="grid-column:1 / -1; padding:9px 8px; font-size:12px; background:linear-gradient(90deg,#2563eb,#16c784);">☁️ Подтянуть опыт с GitHub 24/7</button>
+          <button class="btn-primary" id="syncGithubBtn" style="grid-column:1 / -1; padding:9px 8px; font-size:12px; background:linear-gradient(90deg,#2563eb,#16c784);">☁️ Синхронизировать с GitHub 24/7</button>
+          <details style="grid-column:1 / -1; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.09); border-radius:10px; padding:8px 10px; margin-top:2px;">
+            <summary style="font-size:12px; font-weight:600; color:#93c5fd; cursor:pointer;">🔐 Авто-сохранение в GitHub (необязательно)</summary>
+            <div style="font-size:11px; color:var(--text-muted); line-height:1.4; margin:6px 0 8px;">
+              Если указать репозиторий и токен (Contents: Read & Write), приложение будет <b>само</b> сохранять и объединять <code>bot_memory.json</code> на GitHub. Токен хранится только на этом устройстве и не попадает в экспорт JSON.
+            </div>
+            <input id="ghRepoInput" type="text" placeholder="ник/репозиторий (напр. ivan/pocket-m1)" style="width:100%; box-sizing:border-box; margin-bottom:6px; padding:7px 9px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:#0f172a; color:#f8fafc; font-size:12px;">
+            <input id="ghTokenInput" type="password" placeholder="GitHub Token (fine-grained)" style="width:100%; box-sizing:border-box; margin-bottom:6px; padding:7px 9px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:#0f172a; color:#f8fafc; font-size:12px;">
+            <div style="display:flex; gap:6px;">
+              <button class="btn-primary" id="ghSaveCfgBtn" type="button" style="flex:1; padding:7px 8px; font-size:11px;">Сохранить и проверить</button>
+              <button class="btn-secondary" id="ghClearCfgBtn" type="button" style="padding:7px 10px; font-size:11px;">Сброс</button>
+            </div>
+            <div id="ghSyncStatus" style="font-size:11px; color:#cbd5e1; margin-top:6px;">Авто-резерв: localStorage + IndexedDB активны</div>
+          </details>
           <button class="btn-primary" id="exportJsonBtn" style="padding:9px 8px; font-size:12px;">⬇ Скачать JSON</button>
           <label class="btn-secondary" style="padding:9px 8px; font-size:12px; text-align:center; cursor:pointer; display:flex; align-items:center; justify-content:center;">
             <span>⬆ Загрузить JSON</span>
@@ -1625,14 +1638,172 @@
     }
   }
 
-  let state = loadState();
-  function saveState() {
+  const IDB_NAME = 'pocket_m1_backup_db';
+  const IDB_STORE = 'snapshots';
+  const GH_CFG_KEY = 'pocket_m1_gh_cfg';
+  let idbPromise = null;
+  let ghPushTimer = null;
+  let ghSyncInFlight = false;
+
+  function openBackupDB() {
+    if (idbPromise) return idbPromise;
+    if (!window.indexedDB) return Promise.resolve(null);
+    idbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+    return idbPromise;
+  }
+
+  function mirrorToIDB(snapshot) {
+    openBackupDB().then((db) => {
+      if (!db) return;
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(snapshot, 'latest');
+      } catch (e) {}
+    });
+  }
+
+  function readFromIDB() {
+    return openBackupDB().then((db) => new Promise((resolve) => {
+      if (!db) return resolve(null);
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get('latest');
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    }));
+  }
+
+  function getGhCfg() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const raw = localStorage.getItem(GH_CFG_KEY);
+      if (!raw) return { repo: '', token: '' };
+      const c = JSON.parse(raw);
+      return { repo: String(c.repo || '').trim(), token: String(c.token || '').trim() };
+    } catch (e) { return { repo: '', token: '' }; }
+  }
+
+  function updateGhStatus(text, color) {
+    const el = document.getElementById('ghSyncStatus');
+    if (el) { el.textContent = text; el.style.color = color || '#cbd5e1'; }
+  }
+
+  function mergeBotData(localMem, localPairStats, remote) {
+    const baseW = { ...defaultState().botMemory.weights };
+    const localLT = Number(localMem?.learnedTrades || 0);
+    const remoteLT = Number(remote?.learnedTrades || 0);
+    const useRemoteWeights = remoteLT > localLT;
+    const weights = useRemoteWeights
+      ? { ...baseW, ...(remote.weights || {}) }
+      : { ...baseW, ...(localMem?.weights || {}) };
+
+    const stats = {};
+    const stratKeys = new Set([
+      ...Object.keys(localMem?.stats || {}),
+      ...Object.keys(remote?.stats || {})
+    ]);
+    stratKeys.forEach((k) => {
+      const ls = localMem?.stats?.[k] || { wins: 0, losses: 0 };
+      const rs = remote?.stats?.[k] || { wins: 0, losses: 0 };
+      const lt = (Number(ls.wins) || 0) + (Number(ls.losses) || 0);
+      const rt = (Number(rs.wins) || 0) + (Number(rs.losses) || 0);
+      stats[k] = rt > lt
+        ? { wins: Number(rs.wins) || 0, losses: Number(rs.losses) || 0 }
+        : { wins: Number(ls.wins) || 0, losses: Number(ls.losses) || 0 };
+    });
+
+    const pairStats = { ...(localPairStats || {}) };
+    if (remote?.pairStats && typeof remote.pairStats === 'object') {
+      Object.entries(remote.pairStats).forEach(([pk, ps]) => {
+        const cur = pairStats[pk] || { wins: 0, losses: 0, pnl: 0 };
+        const ct = (Number(cur.wins) || 0) + (Number(cur.losses) || 0);
+        const rt = (Number(ps.wins) || 0) + (Number(ps.losses) || 0);
+        if (rt > ct) {
+          pairStats[pk] = { wins: Number(ps.wins) || 0, losses: Number(ps.losses) || 0, pnl: Number(ps.pnl) || 0 };
+        }
+      });
+    }
+
+    return {
+      learnedTrades: Math.max(localLT, remoteLT),
+      weights,
+      stats,
+      pairStats,
+      bestStrategy: remote?.bestStrategy || null,
+      lastCandleTs: remote?.lastCandleTs || {},
+      lastSource: remote?.lastSource || '',
+      recentLog: Array.isArray(remote?.recentLog) ? remote.recentLog.slice(-25) : []
+    };
+  }
+
+  function scheduleGithubPush() {
+    const cfg = getGhCfg();
+    if (!cfg.repo || !cfg.token) return;
+    if (ghPushTimer) clearTimeout(ghPushTimer);
+    ghPushTimer = setTimeout(() => { pushToGithubMemory(true); }, 15000);
+  }
+
+  let state = loadState();
+  function saveState(skipRemotePush = false) {
+    try {
+      const jsonStr = JSON.stringify(state);
+      localStorage.setItem(STORAGE_KEY, jsonStr);
+      mirrorToIDB(jsonStr);
       const el = document.getElementById('saveIndicator');
-      if (el) { el.textContent = 'Сохранено'; el.style.color = '#6ee7b7'; }
+      if (el) { el.textContent = 'Авто-сохранено'; el.style.color = '#6ee7b7'; }
+      if (!skipRemotePush) scheduleGithubPush();
     } catch (e) {}
   }
+
+  // Restore from IndexedDB automatically if localStorage was wiped on iPhone/Safari
+  (async () => {
+    try {
+      const hasLocal = !!localStorage.getItem(STORAGE_KEY);
+      if (!hasLocal) {
+        const rawBackup = await readFromIDB();
+        if (rawBackup) {
+          const parsed = JSON.parse(rawBackup);
+          if (parsed && typeof parsed === 'object') {
+            state = {
+              ...defaultState(),
+              ...parsed,
+              indicators: { ...defaultState().indicators, ...(parsed.indicators || {}) },
+              lessonsDone: parsed.lessonsDone || {},
+              quizStats: parsed.quizStats || {},
+              pairStats: parsed.pairStats || {},
+              trades: Array.isArray(parsed.trades) ? parsed.trades.slice(0, 100) : [],
+              botMemory: {
+                learnedTrades: parsed.botMemory?.learnedTrades || 0,
+                weights: { ...defaultState().botMemory.weights, ...(parsed.botMemory?.weights || {}) },
+                stats: parsed.botMemory?.stats || {}
+              }
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            if (typeof updateHeader === 'function') updateHeader();
+            if (typeof renderCourse === 'function') renderCourse();
+            if (typeof renderStats === 'function') renderStats();
+            updateGhStatus('Восстановлено из локальной копии IndexedDB', '#6ee7b7');
+          }
+        }
+      }
+    } catch (e) {}
+  })();
+
+  window.addEventListener('pagehide', () => saveState(true));
+  window.addEventListener('beforeunload', () => saveState(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveState(true);
+  });
 
   // Audio
   let audioCtx = null;
@@ -3595,8 +3766,78 @@
     else showToast('Голосовые подсказки выключены');
   });
 
-  // Pull headless 24/7 learning memory from GitHub Pages (./bot_memory.json)
+  function b64EncodeUtf8(str) {
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+  function b64DecodeUtf8(str) {
+    return decodeURIComponent(escape(atob(str.replace(/\n/g, ''))));
+  }
+
+  async function pushToGithubMemory(silent = false) {
+    const cfg = getGhCfg();
+    if (!cfg.repo || !cfg.token || ghSyncInFlight) return;
+    ghSyncInFlight = true;
+    try {
+      const apiUrl = `https://api.github.com/repos/${cfg.repo}/contents/bot_memory.json`;
+      const headers = {
+        Authorization: `Bearer ${cfg.token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+      let sha = undefined;
+      let remote = null;
+      const getRes = await fetch(apiUrl + '?t=' + Date.now(), { headers, cache: 'no-store' });
+      if (getRes.ok) {
+        const meta = await getRes.json();
+        sha = meta.sha;
+        try { remote = JSON.parse(b64DecodeUtf8(meta.content)); } catch (e) {}
+      } else if (getRes.status !== 404) {
+        throw new Error('HTTP ' + getRes.status);
+      }
+
+      const merged = mergeBotData(state.botMemory, state.pairStats, remote || {});
+      state.botMemory = { learnedTrades: merged.learnedTrades, weights: merged.weights, stats: merged.stats };
+      state.pairStats = merged.pairStats;
+      saveState(true);
+
+      const payloadObj = {
+        learnedTrades: merged.learnedTrades,
+        weights: merged.weights,
+        stats: merged.stats,
+        pairStats: merged.pairStats,
+        lastCandleTs: merged.lastCandleTs,
+        bestStrategy: merged.bestStrategy,
+        lastSource: merged.lastSource,
+        lastUpdated: new Date().toISOString(),
+        recentLog: merged.recentLog
+      };
+      const body = {
+        message: 'chore: auto-sync bot_memory.json from browser [skip ci]',
+        content: b64EncodeUtf8(JSON.stringify(payloadObj, null, 2))
+      };
+      if (sha) body.sha = sha;
+
+      const putRes = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(body) });
+      if (!putRes.ok) throw new Error('PUT ' + putRes.status);
+
+      updateHeader(); updateBotMemoryUI(); renderStats();
+      updateGhStatus(`☁️ Сохранено на GitHub (${new Date().toLocaleTimeString('ru-RU')}) • ${merged.learnedTrades} сделок`, '#6ee7b7');
+      if (!silent) showToast(`Сохранено и объединено на GitHub (${merged.learnedTrades})`, 'win');
+    } catch (err) {
+      updateGhStatus('⚠️ Не удалось отправить на GitHub (локальные копии в безопасности)', '#fde68a');
+      if (!silent) showToast('Ошибка авто-сохранения GitHub: проверь репозиторий и токен', 'loss');
+    } finally {
+      ghSyncInFlight = false;
+    }
+  }
+
+  // Pull headless 24/7 learning memory from GitHub Pages (./bot_memory.json) with non-destructive merge
   async function syncFromGithubMemory(silent = false) {
+    const cfg = getGhCfg();
+    if (cfg.repo && cfg.token && !silent) {
+      await pushToGithubMemory(false);
+      return;
+    }
     if (!location.protocol.startsWith('http')) {
       if (!silent) showToast('Загрузи проект на GitHub Pages для авто-синка');
       return;
@@ -3606,29 +3847,51 @@
       if (!res.ok) throw new Error('no file');
       const data = await res.json();
       if (!data || !data.weights) throw new Error('bad format');
-      // Merge weights & stats cleanly (never wipe local lessons/journal!)
-      state.botMemory = {
-        learnedTrades: Math.max(state.botMemory?.learnedTrades || 0, data.learnedTrades || 0),
-        weights: { ...defaultState().botMemory.weights, ...(data.weights || {}) },
-        stats: { ...(state.botMemory?.stats || {}), ...(data.stats || {}) }
-      };
-      if (data.pairStats && typeof data.pairStats === 'object') {
-        state.pairStats = state.pairStats || {};
-        Object.entries(data.pairStats).forEach(([pk, ps]) => {
-          const cur = state.pairStats[pk] || { wins: 0, losses: 0, pnl: 0 };
-          if ((ps.wins || 0) + (ps.losses || 0) >= (cur.wins || 0) + (cur.losses || 0)) {
-            state.pairStats[pk] = { wins: ps.wins || 0, losses: ps.losses || 0, pnl: Number(ps.pnl) || 0 };
-          }
-        });
-      }
-      saveState();
+      const merged = mergeBotData(state.botMemory, state.pairStats, data);
+      state.botMemory = { learnedTrades: merged.learnedTrades, weights: merged.weights, stats: merged.stats };
+      state.pairStats = merged.pairStats;
+      saveState(true);
       updateHeader(); updateBotMemoryUI(); renderStats();
-      if (!silent) showToast(`Опыт 24/7 подтянут (${state.botMemory.learnedTrades} сделок)`, 'win');
-      addBotLog(`☁️ Синхронизирован опыт GitHub 24/7: ${state.botMemory.learnedTrades} сделок`, '#6ee7b7');
+      if (!silent) showToast(`Синхронизировано (${state.botMemory.learnedTrades} сделок)`, 'win');
+      addBotLog(`☁️ Объединён опыт GitHub 24/7: ${state.botMemory.learnedTrades} сделок`, '#6ee7b7');
+      if (cfg.repo && cfg.token) {
+        updateGhStatus('☁️ GitHub авто-синк активен', '#6ee7b7');
+      }
     } catch (e) {
       if (!silent) showToast('Файл bot_memory.json пока не найден');
     }
   }
+
+  (function initGhCfgUI() {
+    const repoInput = document.getElementById('ghRepoInput');
+    const tokenInput = document.getElementById('ghTokenInput');
+    const saveBtn = document.getElementById('ghSaveCfgBtn');
+    const clearBtn = document.getElementById('ghClearCfgBtn');
+    if (!repoInput || !tokenInput || !saveBtn || !clearBtn) return;
+    const cfg = getGhCfg();
+    repoInput.value = cfg.repo;
+    tokenInput.value = cfg.token;
+    if (cfg.repo && cfg.token) updateGhStatus(`☁️ Авто-сохранение включено для ${cfg.repo}`, '#6ee7b7');
+    saveBtn.addEventListener('click', async () => {
+      const repo = repoInput.value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+      const token = tokenInput.value.trim();
+      if (!repo || !repo.includes('/') || !token) {
+        showToast('Укажи ник/репозиторий и токен', 'loss');
+        return;
+      }
+      localStorage.setItem(GH_CFG_KEY, JSON.stringify({ repo, token }));
+      updateGhStatus('Проверяю подключение к GitHub…', '#93c5fd');
+      await pushToGithubMemory(false);
+    });
+    clearBtn.addEventListener('click', () => {
+      localStorage.removeItem(GH_CFG_KEY);
+      repoInput.value = '';
+      tokenInput.value = '';
+      updateGhStatus('Авто-резерв: localStorage + IndexedDB активны', '#cbd5e1');
+      showToast('Токен GitHub удалён с устройства');
+    });
+  })();
+
   document.getElementById('syncGithubBtn').addEventListener('click', () => syncFromGithubMemory(false));
 
   // Export progress JSON backup

@@ -1,18 +1,33 @@
 #!/usr/bin/env python3
 """
-Headless 24/7 M1 Trading Learner for GitHub Actions.
-Zero external dependencies (Python 3 stdlib only).
-Fetches real M1 candles from Binance Public API for 6 pairs, evaluates all 10
-lesson strategies, performs loss diagnosis + cross-learning, and updates
-bot_memory.json consumed by index.html on GitHub Pages.
+Autonomous 24/7 M1 Trading Learner for GitHub Actions (and local/VPS loops).
+Zero external dependencies (Python 3 standard library only).
+
+Features:
+- Multi-source real M1 candlestick fetcher with automatic fallback:
+  1. Binance Public Vision API (data-api.binance.vision — works on GitHub Actions)
+  2. Binance Main API (api.binance.com)
+  3. Bybit Public Spot API (api.bybit.com)
+- Crash-safe persistence:
+  - Atomic write (tmp file + fsync + os.replace) so bot_memory.json is never truncated.
+  - Rolling backup (bot_memory.backup.json) with automatic recovery if main file breaks.
+  - Never downgrades learnedTrades if an older/empty file is encountered.
+- Evaluates all 10 lesson strategies from the course.
+- Checks outcomes 2 M1 candles later with minimum 1-step delta guard.
+- Loss diagnosis + cross-learning boost (+0.04 to winning strategy).
+- Optional Telegram push alerts (TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID).
+- Supports continuous loop via LOOP_FOREVER=1.
 """
 import json
 import math
 import os
+import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
 MEMORY_FILE = "bot_memory.json"
+BACKUP_FILE = "bot_memory.backup.json"
 
 PAIRS = {
     "BTCUSDT": {"digits": 2, "payout": 0.82},
@@ -28,6 +43,19 @@ STRATEGIES = [
     "breakout", "divergence", "engulfing", "macd_flip", "bb_squeeze",
 ]
 
+STRATEGY_LABELS = {
+    "basics": "Урок 1: Тренд и уровни",
+    "sr_bounce": "Урок 2: Отскок от уровня",
+    "ema_cross": "Урок 3: EMA 9/21",
+    "bb_rsi": "Урок 4: Bollinger + RSI",
+    "patterns": "Урок 5: Пин-бар",
+    "breakout": "Урок 6: Пробой с ретестом",
+    "divergence": "Урок 7: Дивергенция RSI",
+    "engulfing": "Урок 8: Поглощение",
+    "macd_flip": "Урок 9: Импульс MACD",
+    "bb_squeeze": "Урок 10: Сжатие BB",
+}
+
 DEFAULT_BET = 10.0
 
 
@@ -39,42 +67,151 @@ def default_memory():
         "pairStats": {p: {"wins": 0, "losses": 0, "pnl": 0.0} for p in PAIRS},
         "lastCandleTs": {p: 0 for p in PAIRS},
         "bestStrategy": None,
+        "lastSource": "",
         "lastUpdated": "",
+        "recentLog": [],
     }
 
 
-def load_memory():
-    if not os.path.exists(MEMORY_FILE):
-        return default_memory()
-    try:
-        with open(MEMORY_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        base = default_memory()
-        base["learnedTrades"] = int(data.get("learnedTrades", 0))
-        base["weights"].update(data.get("weights", {}))
-        for k, v in data.get("stats", {}).items():
-            base["stats"][k] = {"wins": int(v.get("wins", 0)), "losses": int(v.get("losses", 0))}
-        for k, v in data.get("pairStats", {}).items():
-            base["pairStats"][k] = {
-                "wins": int(v.get("wins", 0)),
-                "losses": int(v.get("losses", 0)),
-                "pnl": round(float(v.get("pnl", 0.0)), 2),
-            }
-        base["lastCandleTs"].update(data.get("lastCandleTs", {}))
+def _normalize_memory(data):
+    base = default_memory()
+    if not isinstance(data, dict):
         return base
+    base["learnedTrades"] = int(data.get("learnedTrades", 0) or 0)
+    if isinstance(data.get("weights"), dict):
+        for k, v in data["weights"].items():
+            try:
+                base["weights"][k] = float(v)
+            except (TypeError, ValueError):
+                pass
+    if isinstance(data.get("stats"), dict):
+        for k, v in data["stats"].items():
+            if isinstance(v, dict):
+                base["stats"][k] = {
+                    "wins": int(v.get("wins", 0) or 0),
+                    "losses": int(v.get("losses", 0) or 0),
+                }
+    if isinstance(data.get("pairStats"), dict):
+        for k, v in data["pairStats"].items():
+            if isinstance(v, dict):
+                base["pairStats"][k] = {
+                    "wins": int(v.get("wins", 0) or 0),
+                    "losses": int(v.get("losses", 0) or 0),
+                    "pnl": round(float(v.get("pnl", 0.0) or 0.0), 2),
+                }
+    if isinstance(data.get("lastCandleTs"), dict):
+        for k, v in data["lastCandleTs"].items():
+            try:
+                base["lastCandleTs"][k] = int(v or 0)
+            except (TypeError, ValueError):
+                pass
+    base["bestStrategy"] = data.get("bestStrategy")
+    base["lastSource"] = str(data.get("lastSource", ""))
+    base["lastUpdated"] = str(data.get("lastUpdated", ""))
+    raw_log = data.get("recentLog", [])
+    base["recentLog"] = list(raw_log)[-25:] if isinstance(raw_log, list) else []
+    return base
+
+
+def _read_json_file(path):
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict) or "weights" not in data:
+            return None
+        return _normalize_memory(data)
     except Exception:
-        return default_memory()
+        return None
+
+
+def load_memory():
+    main_mem = _read_json_file(MEMORY_FILE)
+    backup_mem = _read_json_file(BACKUP_FILE)
+
+    if main_mem and backup_mem:
+        if backup_mem["learnedTrades"] > main_mem["learnedTrades"]:
+            print(f"[recovery] Restored from {BACKUP_FILE} ({backup_mem['learnedTrades']} > {main_mem['learnedTrades']})")
+            return backup_mem
+        return main_mem
+    if main_mem:
+        return main_mem
+    if backup_mem:
+        print(f"[recovery] Restored from {BACKUP_FILE} ({backup_mem['learnedTrades']} trades)")
+        return backup_mem
+    return default_memory()
+
+
+def _atomic_write_json(path, data):
+    tmp_path = f"{path}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_path, path)
+
+
+def save_memory(mem):
+    prev_main = _read_json_file(MEMORY_FILE)
+    prev_backup = _read_json_file(BACKUP_FILE)
+    # Never overwrite a richer backup with fewer learned trades
+    if prev_main and (not prev_backup or prev_main["learnedTrades"] >= prev_backup["learnedTrades"]):
+        _atomic_write_json(BACKUP_FILE, prev_main)
+    _atomic_write_json(MEMORY_FILE, mem)
+
+
+def _http_get_json(url, timeout=10):
+    req = urllib.request.Request(url, headers={"User-Agent": "PocketM1Learner/2.1"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
 
 
 def fetch_klines(symbol, limit=80):
-    url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval=1m&limit={limit}"
-    req = urllib.request.Request(url, headers={"User-Agent": "PocketM1Learner/1.0"})
-    with urllib.request.urlopen(req, timeout=12) as resp:
-        raw = json.loads(resp.read().decode("utf-8"))
-    return [
-        {"t": int(k[0]), "o": float(k[1]), "h": float(k[2]), "l": float(k[3]), "c": float(k[4])}
-        for k in raw
+    """Tries Binance Vision (cloud-friendly) -> Binance main -> Bybit spot."""
+    sources = [
+        ("binance-vision", f"https://data-api.binance.vision/api/v3/klines?symbol={symbol}&interval=1m&limit={limit}"),
+        ("binance", f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval=1m&limit={limit}"),
     ]
+    for name, url in sources:
+        try:
+            raw = _http_get_json(url)
+            if isinstance(raw, list) and len(raw) >= 35:
+                return name, [
+                    {"t": int(k[0]), "o": float(k[1]), "h": float(k[2]), "l": float(k[3]), "c": float(k[4])}
+                    for k in raw
+                ]
+        except Exception:
+            continue
+
+    try:
+        url = f"https://api.bybit.com/v5/market/kline?category=spot&symbol={symbol}&interval=1&limit={limit}"
+        raw = _http_get_json(url)
+        rows = raw.get("result", {}).get("list", [])
+        if isinstance(rows, list) and len(rows) >= 35:
+            rows = list(reversed(rows))
+            return "bybit", [
+                {"t": int(k[0]), "o": float(k[1]), "h": float(k[2]), "l": float(k[3]), "c": float(k[4])}
+                for k in rows
+            ]
+    except Exception:
+        pass
+
+    return None, []
+
+
+def send_telegram(text):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        return
+    try:
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = urllib.parse.urlencode({"chat_id": chat_id, "text": text}).encode("utf-8")
+        req = urllib.request.Request(url, data=payload, method="POST")
+        urllib.request.urlopen(req, timeout=8).read()
+    except Exception as exc:
+        print(f"[telegram] skipped: {exc}")
 
 
 def calc_ema(closes, period):
@@ -222,19 +359,18 @@ def detect_signals(candles):
     return sigs
 
 
-def main():
+def run_once():
     mem = load_memory()
     updated = 0
+    used_source = ""
+    alerts = []
 
     for pair, cfg in PAIRS.items():
-        try:
-            candles = fetch_klines(pair, limit=80)
-        except Exception as exc:
-            print(f"[{pair}] fetch skipped: {exc}")
+        source, candles = fetch_klines(pair, limit=80)
+        if not candles:
+            print(f"[{pair}] all data sources unavailable")
             continue
-
-        if len(candles) < 40:
-            continue
+        used_source = source or used_source
 
         min_step = 10 ** (-cfg["digits"])
         eval_idx = len(candles) - 3
@@ -247,9 +383,8 @@ def main():
         if not sigs:
             continue
 
-        # Pick highest weighted strategy
         sigs_ranked = sorted(sigs, key=lambda x: x[2] * mem["weights"].get(x[0], 1.0), reverse=True)
-        strat_id, direction, _ = sigs_ranked[0]
+        strat_id, direction, base_conf = sigs_ranked[0]
 
         entry = candles[eval_idx]["c"]
         exit_p = candles[eval_idx + 2]["c"]
@@ -273,33 +408,47 @@ def main():
             ps["losses"] += 1
             ps["pnl"] = round(ps["pnl"] - DEFAULT_BET, 2)
             mem["weights"][strat_id] = round(max(0.55, mem["weights"].get(strat_id, 1.0) - 0.06), 2)
-            # Cross-learning: slightly reward strategies that matched the winning direction
             for alt_id, alt_dir, _ in sigs:
                 if alt_dir == win_dir:
                     mem["weights"][alt_id] = round(min(1.55, mem["weights"].get(alt_id, 1.0) + 0.04), 2)
 
         mem["learnedTrades"] += 1
         updated += 1
-        print(f"[{pair}] {strat_id} {direction} -> {'WIN' if win else 'LOSS'} (Δ={diff:.{cfg['digits']}f})")
+        line = f"{pair} | {STRATEGY_LABELS.get(strat_id, strat_id)} | {direction} -> {'WIN' if win else 'LOSS'} (Δ={diff:.{cfg['digits']}f})"
+        print(f"[{source}] {line}")
+        mem["recentLog"].append(f"{datetime.now(timezone.utc).strftime('%H:%M')} UTC • {line}")
+        if base_conf >= 67:
+            alerts.append(line)
 
-    # Compute best strategy overall
-    best_id, best_score = None, -1.0
+    mem["recentLog"] = mem["recentLog"][-25:]
+    best_id, best_wr = None, -1.0
     for s_id, st in mem["stats"].items():
         tot = st["wins"] + st["losses"]
         if tot == 0:
             continue
         wr = st["wins"] / tot
-        if wr > best_score:
-            best_score = wr
+        if wr > best_wr:
+            best_wr = wr
             best_id = s_id
     mem["bestStrategy"] = best_id
+    if used_source:
+        mem["lastSource"] = used_source
     mem["lastUpdated"] = datetime.now(timezone.utc).isoformat()
 
-    with open(MEMORY_FILE, "w", encoding="utf-8") as f:
-        json.dump(mem, f, ensure_ascii=False, indent=2)
+    save_memory(mem)
 
-    print(f"Done. Updated {updated} trades. Total learned: {mem['learnedTrades']}. Best: {best_id}")
+    print(f"Done. source={used_source or 'none'} updated={updated} total={mem['learnedTrades']} best={best_id}")
+    if alerts:
+        send_telegram("Pocket M1 24/7:\n" + "\n".join(alerts[:4]))
 
 
 if __name__ == "__main__":
-    main()
+    if os.environ.get("LOOP_FOREVER") == "1":
+        while True:
+            try:
+                run_once()
+            except Exception as exc:
+                print(f"[loop error] {exc}")
+            time.sleep(60)
+    else:
+        run_once()
