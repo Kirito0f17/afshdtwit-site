@@ -1,14 +1,14 @@
 {
-  "learnedTrades": 4,
+  "learnedTrades": 7,
   "weights": {
     "basics": 1.0,
     "sr_bounce": 1.0,
     "ema_cross": 1.0,
     "bb_rsi": 1.0,
-    "patterns": 0.93,
+    "patterns": 1.03,
     "breakout": 1.0,
     "divergence": 1.0,
-    "engulfing": 1.05,
+    "engulfing": 1.1,
     "macd_flip": 1.0,
     "bb_squeeze": 1.0
   },
@@ -30,7 +30,7 @@
       "losses": 0
     },
     "patterns": {
-      "wins": 1,
+      "wins": 3,
       "losses": 2
     },
     "breakout": {
@@ -42,7 +42,7 @@
       "losses": 0
     },
     "engulfing": {
-      "wins": 1,
+      "wins": 2,
       "losses": 0
     },
     "macd_flip": {
@@ -56,9 +56,9 @@
   },
   "pairStats": {
     "BTCUSDT": {
-      "wins": 1,
+      "wins": 2,
       "losses": 0,
-      "pnl": 8.2
+      "pnl": 16.4
     },
     "ETHUSDT": {
       "wins": 0,
@@ -76,31 +76,34 @@
       "pnl": -10.0
     },
     "BNBUSDT": {
-      "wins": 0,
-      "losses": 0,
-      "pnl": 0.0
-    },
-    "XRPUSDT": {
       "wins": 1,
       "losses": 0,
       "pnl": 8.0
+    },
+    "XRPUSDT": {
+      "wins": 2,
+      "losses": 0,
+      "pnl": 16.0
     }
   },
   "lastCandleTs": {
-    "BTCUSDT": 1798093620000,
-    "ETHUSDT": 1798093620000,
-    "SOLUSDT": 1798093620000,
-    "EURUSDT": 1798093620000,
-    "BNBUSDT": 1798093620000,
-    "XRPUSDT": 1798093620000
+    "BTCUSDT": 1798121520000,
+    "ETHUSDT": 1798121520000,
+    "SOLUSDT": 1798121520000,
+    "EURUSDT": 1798121520000,
+    "BNBUSDT": 1798121520000,
+    "XRPUSDT": 1798121520000
   },
   "bestStrategy": "engulfing",
   "lastSource": "binance-vision",
-  "lastUpdated": "2026-12-24T06:29:25.224452+00:00",
+  "lastUpdated": "2026-12-24T14:14:31.033010+00:00",
   "recentLog": [
     "06:29 UTC • BTCUSDT | Урок 5: Пин-бар | SHORT -> WIN (Δ=-4.38)",
     "06:29 UTC • SOLUSDT | Урок 5: Пин-бар | SHORT -> LOSS (Δ=0.040)",
     "06:29 UTC • EURUSDT | Урок 5: Пин-бар | LONG -> LOSS (Δ=-0.0002)",
-    "06:29 UTC • XRPUSDT | Урок 8: Поглощение | LONG -> WIN (Δ=0.0007)"
+    "06:29 UTC • XRPUSDT | Урок 8: Поглощение | LONG -> WIN (Δ=0.0007)",
+    "14:14 UTC • BTCUSDT | Урок 5: Пин-бар | LONG -> WIN (Δ=31.12)",
+    "14:14 UTC • BNBUSDT | Урок 5: Пин-бар | LONG -> WIN (Δ=0.40)",
+    "14:14 UTC • XRPUSDT | Урок 8: Поглощение | LONG -> WIN (Δ=0.0005)"
   ]
 }
