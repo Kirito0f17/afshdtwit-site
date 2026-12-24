@@ -1162,6 +1162,7 @@
           Сохрани файл со всеми уроками, статистикой, журналом и памятью обучения бота — чтобы не потерять прогресс при очистке Safari.
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button class="btn-primary" id="syncGithubBtn" style="grid-column:1 / -1; padding:9px 8px; font-size:12px; background:linear-gradient(90deg,#2563eb,#16c784);">☁️ Подтянуть опыт с GitHub 24/7</button>
           <button class="btn-primary" id="exportJsonBtn" style="padding:9px 8px; font-size:12px;">⬇ Скачать JSON</button>
           <label class="btn-secondary" style="padding:9px 8px; font-size:12px; text-align:center; cursor:pointer; display:flex; align-items:center; justify-content:center;">
             <span>⬆ Загрузить JSON</span>
@@ -3594,6 +3595,42 @@
     else showToast('Голосовые подсказки выключены');
   });
 
+  // Pull headless 24/7 learning memory from GitHub Pages (./bot_memory.json)
+  async function syncFromGithubMemory(silent = false) {
+    if (!location.protocol.startsWith('http')) {
+      if (!silent) showToast('Загрузи проект на GitHub Pages для авто-синка');
+      return;
+    }
+    try {
+      const res = await fetch('./bot_memory.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('no file');
+      const data = await res.json();
+      if (!data || !data.weights) throw new Error('bad format');
+      // Merge weights & stats cleanly (never wipe local lessons/journal!)
+      state.botMemory = {
+        learnedTrades: Math.max(state.botMemory?.learnedTrades || 0, data.learnedTrades || 0),
+        weights: { ...defaultState().botMemory.weights, ...(data.weights || {}) },
+        stats: { ...(state.botMemory?.stats || {}), ...(data.stats || {}) }
+      };
+      if (data.pairStats && typeof data.pairStats === 'object') {
+        state.pairStats = state.pairStats || {};
+        Object.entries(data.pairStats).forEach(([pk, ps]) => {
+          const cur = state.pairStats[pk] || { wins: 0, losses: 0, pnl: 0 };
+          if ((ps.wins || 0) + (ps.losses || 0) >= (cur.wins || 0) + (cur.losses || 0)) {
+            state.pairStats[pk] = { wins: ps.wins || 0, losses: ps.losses || 0, pnl: Number(ps.pnl) || 0 };
+          }
+        });
+      }
+      saveState();
+      updateHeader(); updateBotMemoryUI(); renderStats();
+      if (!silent) showToast(`Опыт 24/7 подтянут (${state.botMemory.learnedTrades} сделок)`, 'win');
+      addBotLog(`☁️ Синхронизирован опыт GitHub 24/7: ${state.botMemory.learnedTrades} сделок`, '#6ee7b7');
+    } catch (e) {
+      if (!silent) showToast('Файл bot_memory.json пока не найден');
+    }
+  }
+  document.getElementById('syncGithubBtn').addEventListener('click', () => syncFromGithubMemory(false));
+
   // Export progress JSON backup
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     try {
@@ -4137,6 +4174,7 @@
   startFeedLoops();
   updateMultiPairUI();
   startMultiPairLoop();
+  syncFromGithubMemory(true);
 })();
 </script>
 </body>

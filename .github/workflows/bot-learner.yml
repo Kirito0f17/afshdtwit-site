@@ -1,0 +1,26 @@
+name: 24/7 M1 bot learner
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run M1 learner
+        run: python3 bot_learner.py
+
+      - name: Commit updated bot memory
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bot_memory.json
+          git diff --cached --quiet || git commit -m "Update M1 bot memory"
+          git push
