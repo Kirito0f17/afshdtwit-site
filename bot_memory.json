@@ -1,12 +1,12 @@
 {
-  "learnedTrades": 17,
+  "learnedTrades": 19,
   "weights": {
     "basics": 1.0,
-    "sr_bounce": 0.94,
+    "sr_bounce": 0.98,
     "ema_cross": 1.05,
     "bb_rsi": 1.0,
     "patterns": 0.96,
-    "breakout": 1.24,
+    "breakout": 1.23,
     "divergence": 1.0,
     "engulfing": 1.04,
     "macd_flip": 1.0,
@@ -34,8 +34,8 @@
       "losses": 4
     },
     "breakout": {
-      "wins": 4,
-      "losses": 0
+      "wins": 5,
+      "losses": 1
     },
     "divergence": {
       "wins": 0,
@@ -57,8 +57,8 @@
   "pairStats": {
     "BTCUSDT": {
       "wins": 3,
-      "losses": 0,
-      "pnl": 24.6
+      "losses": 1,
+      "pnl": 14.6
     },
     "ETHUSDT": {
       "wins": 1,
@@ -66,9 +66,9 @@
       "pnl": -1.8
     },
     "SOLUSDT": {
-      "wins": 1,
+      "wins": 2,
       "losses": 3,
-      "pnl": -21.9
+      "pnl": -13.8
     },
     "EURUSDT": {
       "wins": 0,
@@ -87,16 +87,16 @@
     }
   },
   "lastCandleTs": {
-    "BTCUSDT": 1798196520000,
-    "ETHUSDT": 1798196520000,
-    "SOLUSDT": 1798196520000,
-    "EURUSDT": 1798196520000,
-    "BNBUSDT": 1798196520000,
-    "XRPUSDT": 1798196520000
+    "BTCUSDT": 1798220340000,
+    "ETHUSDT": 1798220340000,
+    "SOLUSDT": 1798220340000,
+    "EURUSDT": 1798220340000,
+    "BNBUSDT": 1798220340000,
+    "XRPUSDT": 1798220340000
   },
   "bestStrategy": "ema_cross",
   "lastSource": "binance-vision",
-  "lastUpdated": "2026-12-25T11:04:37.648812+00:00",
+  "lastUpdated": "2026-12-25T17:41:29.311505+00:00",
   "recentLog": [
     "06:29 UTC • BTCUSDT | Урок 5: Пин-бар | SHORT -> WIN (Δ=-4.38)",
     "06:29 UTC • SOLUSDT | Урок 5: Пин-бар | SHORT -> LOSS (Δ=0.040)",
@@ -114,6 +114,8 @@
     "11:04 UTC • BTCUSDT | Урок 6: Пробой с ретестом | SHORT -> WIN (Δ=-12.05)",
     "11:04 UTC • SOLUSDT | Урок 5: Пин-бар | LONG -> LOSS (Δ=-0.040)",
     "11:04 UTC • BNBUSDT | Урок 6: Пробой с ретестом | SHORT -> WIN (Δ=-0.40)",
-    "11:04 UTC • XRPUSDT | Урок 6: Пробой с ретестом | SHORT -> WIN (Δ=-0.0008)"
+    "11:04 UTC • XRPUSDT | Урок 6: Пробой с ретестом | SHORT -> WIN (Δ=-0.0008)",
+    "17:41 UTC • BTCUSDT | Урок 6: Пробой с ретестом | SHORT -> LOSS (Δ=2.94)",
+    "17:41 UTC • SOLUSDT | Урок 6: Пробой с ретестом | SHORT -> WIN (Δ=-0.010)"
   ]
 }
