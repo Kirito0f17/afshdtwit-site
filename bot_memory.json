@@ -87,16 +87,16 @@
     }
   },
   "lastCandleTs": {
-    "BTCUSDT": 1798298460000,
-    "ETHUSDT": 1798298460000,
-    "SOLUSDT": 1798298460000,
-    "EURUSDT": 1798298460000,
-    "BNBUSDT": 1798298460000,
-    "XRPUSDT": 1798298460000
+    "BTCUSDT": 1798313280000,
+    "ETHUSDT": 1798313280000,
+    "SOLUSDT": 1798313280000,
+    "EURUSDT": 1798313280000,
+    "BNBUSDT": 1798313280000,
+    "XRPUSDT": 1798313280000
   },
   "bestStrategy": "ema_cross",
   "lastSource": "binance-vision",
-  "lastUpdated": "2026-12-26T15:23:58.990974+00:00",
+  "lastUpdated": "2026-12-26T19:30:47.032152+00:00",
   "recentLog": [
     "03:39 UTC • ETHUSDT | Урок 3: EMA 9/21 | LONG -> WIN (Δ=0.94)",
     "03:39 UTC • SOLUSDT | Урок 5: Пин-бар | LONG -> WIN (Δ=0.020)",
