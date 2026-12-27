@@ -1,14 +1,14 @@
 {
-  "learnedTrades": 51,
+  "learnedTrades": 55,
   "weights": {
     "basics": 1.0,
-    "sr_bounce": 1.07,
+    "sr_bounce": 1.12,
     "ema_cross": 0.99,
     "bb_rsi": 1.28,
     "patterns": 0.9,
-    "breakout": 1.55,
+    "breakout": 1.43,
     "divergence": 1.0,
-    "engulfing": 1.01,
+    "engulfing": 1.06,
     "macd_flip": 1.0,
     "bb_squeeze": 1.0
   },
@@ -18,7 +18,7 @@
       "losses": 0
     },
     "sr_bounce": {
-      "wins": 3,
+      "wins": 4,
       "losses": 4
     },
     "ema_cross": {
@@ -35,14 +35,14 @@
     },
     "breakout": {
       "wins": 18,
-      "losses": 5
+      "losses": 7
     },
     "divergence": {
       "wins": 0,
       "losses": 0
     },
     "engulfing": {
-      "wins": 3,
+      "wins": 4,
       "losses": 3
     },
     "macd_flip": {
@@ -57,18 +57,18 @@
   "pairStats": {
     "BTCUSDT": {
       "wins": 5,
-      "losses": 7,
-      "pnl": -29.0
+      "losses": 8,
+      "pnl": -39.0
     },
     "ETHUSDT": {
       "wins": 5,
-      "losses": 5,
-      "pnl": -9.0
+      "losses": 6,
+      "pnl": -19.0
     },
     "SOLUSDT": {
-      "wins": 8,
+      "wins": 9,
       "losses": 3,
-      "pnl": 34.8
+      "pnl": 42.9
     },
     "EURUSDT": {
       "wins": 0,
@@ -81,27 +81,23 @@
       "pnl": 36.0
     },
     "XRPUSDT": {
-      "wins": 8,
+      "wins": 9,
       "losses": 0,
-      "pnl": 64.0
+      "pnl": 72.0
     }
   },
   "lastCandleTs": {
-    "BTCUSDT": 1798387320000,
-    "ETHUSDT": 1798387320000,
-    "SOLUSDT": 1798387320000,
-    "EURUSDT": 1798387320000,
-    "BNBUSDT": 1798387320000,
-    "XRPUSDT": 1798387320000
+    "BTCUSDT": 1798403700000,
+    "ETHUSDT": 1798403700000,
+    "SOLUSDT": 1798403700000,
+    "EURUSDT": 1798403700000,
+    "BNBUSDT": 1798403700000,
+    "XRPUSDT": 1798403700000
   },
   "bestStrategy": "bb_rsi",
   "lastSource": "binance-vision",
-  "lastUpdated": "2026-12-27T16:04:49.214605+00:00",
+  "lastUpdated": "2026-12-27T20:37:27.096497+00:00",
   "recentLog": [
-    "02:17 UTC • SOLUSDT | Урок 2: Отскок от уровня | LONG -> WIN (Δ=0.060)",
-    "02:17 UTC • XRPUSDT | Урок 8: Поглощение | LONG -> WIN (Δ=0.0006)",
-    "08:51 UTC • BTCUSDT | Урок 8: Поглощение | SHORT -> LOSS (Δ=11.90)",
-    "08:51 UTC • ETHUSDT | Урок 5: Пин-бар | SHORT -> LOSS (Δ=0.24)",
     "08:51 UTC • SOLUSDT | Урок 6: Пробой с ретестом | LONG -> WIN (Δ=0.010)",
     "08:51 UTC • BNBUSDT | Урок 2: Отскок от уровня | LONG -> LOSS (Δ=-0.20)",
     "15:23 UTC • BTCUSDT | Урок 2: Отскок от уровня | SHORT -> LOSS (Δ=14.98)",
@@ -122,6 +118,10 @@
     "16:04 UTC • BTCUSDT | Урок 6: Пробой с ретестом | LONG -> WIN (Δ=66.50)",
     "16:04 UTC • ETHUSDT | Урок 6: Пробой с ретестом | LONG -> WIN (Δ=1.20)",
     "16:04 UTC • SOLUSDT | Урок 6: Пробой с ретестом | LONG -> WIN (Δ=0.170)",
-    "16:04 UTC • BNBUSDT | Урок 6: Пробой с ретестом | LONG -> WIN (Δ=0.40)"
+    "16:04 UTC • BNBUSDT | Урок 6: Пробой с ретестом | LONG -> WIN (Δ=0.40)",
+    "20:37 UTC • BTCUSDT | Урок 6: Пробой с ретестом | LONG -> LOSS (Δ=-42.02)",
+    "20:37 UTC • ETHUSDT | Урок 6: Пробой с ретестом | LONG -> LOSS (Δ=-1.70)",
+    "20:37 UTC • SOLUSDT | Урок 8: Поглощение | SHORT -> WIN (Δ=-0.110)",
+    "20:37 UTC • XRPUSDT | Урок 2: Отскок от уровня | SHORT -> WIN (Δ=-0.0011)"
   ]
 }
