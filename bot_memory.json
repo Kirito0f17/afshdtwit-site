@@ -1,5 +1,5 @@
 {
-  "learnedTrades": 58,
+  "learnedTrades": 59,
   "weights": {
     "basics": 1.0,
     "sr_bounce": 1.16,
@@ -8,7 +8,7 @@
     "patterns": 0.84,
     "breakout": 1.31,
     "divergence": 1.0,
-    "engulfing": 1.06,
+    "engulfing": 1.0,
     "macd_flip": 1.0,
     "bb_squeeze": 1.0
   },
@@ -43,7 +43,7 @@
     },
     "engulfing": {
       "wins": 4,
-      "losses": 3
+      "losses": 4
     },
     "macd_flip": {
       "wins": 0,
@@ -57,8 +57,8 @@
   "pairStats": {
     "BTCUSDT": {
       "wins": 5,
-      "losses": 8,
-      "pnl": -39.0
+      "losses": 9,
+      "pnl": -49.0
     },
     "ETHUSDT": {
       "wins": 5,
@@ -87,18 +87,17 @@
     }
   },
   "lastCandleTs": {
-    "BTCUSDT": 1798416780000,
-    "ETHUSDT": 1798416780000,
-    "SOLUSDT": 1798416780000,
-    "EURUSDT": 1798416780000,
-    "BNBUSDT": 1798416780000,
-    "XRPUSDT": 1798416780000
+    "BTCUSDT": 1798441320000,
+    "ETHUSDT": 1798441320000,
+    "SOLUSDT": 1798441320000,
+    "EURUSDT": 1798441320000,
+    "BNBUSDT": 1798441320000,
+    "XRPUSDT": 1798441320000
   },
   "bestStrategy": "bb_rsi",
   "lastSource": "binance-vision",
-  "lastUpdated": "2026-12-28T00:15:29.369799+00:00",
+  "lastUpdated": "2026-12-28T07:04:46.652246+00:00",
   "recentLog": [
-    "15:23 UTC • ETHUSDT | Урок 6: Пробой с ретестом | LONG -> LOSS (Δ=-0.21)",
     "15:23 UTC • SOLUSDT | Урок 2: Отскок от уровня | SHORT -> WIN (Δ=-0.040)",
     "15:23 UTC • BNBUSDT | Урок 4: Bollinger + RSI | SHORT -> WIN (Δ=-0.20)",
     "23:00 UTC • BTCUSDT | Урок 2: Отскок от уровня | SHORT -> LOSS (Δ=5.42)",
@@ -122,6 +121,7 @@
     "20:37 UTC • XRPUSDT | Урок 2: Отскок от уровня | SHORT -> WIN (Δ=-0.0011)",
     "00:15 UTC • EURUSDT | Урок 6: Пробой с ретестом | SHORT -> LOSS (Δ=0.0002)",
     "00:15 UTC • BNBUSDT | Урок 5: Пин-бар | SHORT -> LOSS (Δ=0.30)",
-    "00:15 UTC • XRPUSDT | Урок 6: Пробой с ретестом | SHORT -> LOSS (Δ=0.0003)"
+    "00:15 UTC • XRPUSDT | Урок 6: Пробой с ретестом | SHORT -> LOSS (Δ=0.0003)",
+    "07:04 UTC • BTCUSDT | Урок 8: Поглощение | SHORT -> LOSS (Δ=42.14)"
   ]
 }
