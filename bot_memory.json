@@ -1,10 +1,10 @@
 {
-  "learnedTrades": 97,
+  "learnedTrades": 99,
   "weights": {
     "basics": 1.0,
     "sr_bounce": 1.11,
     "ema_cross": 0.99,
-    "bb_rsi": 1.43,
+    "bb_rsi": 1.53,
     "patterns": 0.87,
     "breakout": 1.07,
     "divergence": 1.02,
@@ -26,7 +26,7 @@
       "losses": 1
     },
     "bb_rsi": {
-      "wins": 7,
+      "wins": 9,
       "losses": 0
     },
     "patterns": {
@@ -61,9 +61,9 @@
       "pnl": -72.6
     },
     "ETHUSDT": {
-      "wins": 8,
+      "wins": 9,
       "losses": 11,
-      "pnl": -44.4
+      "pnl": -36.2
     },
     "SOLUSDT": {
       "wins": 11,
@@ -76,9 +76,9 @@
       "pnl": -21.5
     },
     "BNBUSDT": {
-      "wins": 11,
+      "wins": 12,
       "losses": 8,
-      "pnl": 8.0
+      "pnl": 16.0
     },
     "XRPUSDT": {
       "wins": 11,
@@ -87,19 +87,17 @@
     }
   },
   "lastCandleTs": {
-    "BTCUSDT": 1798671540000,
-    "ETHUSDT": 1798671540000,
-    "SOLUSDT": 1798671540000,
-    "EURUSDT": 1798671540000,
-    "BNBUSDT": 1798671540000,
-    "XRPUSDT": 1798671540000
+    "BTCUSDT": 1798688280000,
+    "ETHUSDT": 1798688280000,
+    "SOLUSDT": 1798688280000,
+    "EURUSDT": 1798688280000,
+    "BNBUSDT": 1798688280000,
+    "XRPUSDT": 1798688280000
   },
   "bestStrategy": "bb_rsi",
   "lastSource": "binance-vision",
-  "lastUpdated": "2026-12-30T23:01:52.483388+00:00",
+  "lastUpdated": "2026-12-31T03:40:35.646481+00:00",
   "recentLog": [
-    "22:30 UTC • BTCUSDT | Урок 6: Пробой с ретестом | LONG -> LOSS (Δ=-42.53)",
-    "22:30 UTC • ETHUSDT | Урок 6: Пробой с ретестом | LONG -> LOSS (Δ=-1.55)",
     "22:30 UTC • SOLUSDT | Урок 4: Bollinger + RSI | SHORT -> WIN (Δ=-0.060)",
     "22:30 UTC • BNBUSDT | Урок 4: Bollinger + RSI | SHORT -> WIN (Δ=-0.50)",
     "22:30 UTC • XRPUSDT | Урок 4: Bollinger + RSI | SHORT -> WIN (Δ=-0.0008)",
@@ -122,6 +120,8 @@
     "23:01 UTC • ETHUSDT | Урок 6: Пробой с ретестом | SHORT -> LOSS (Δ=3.23)",
     "23:01 UTC • SOLUSDT | Урок 6: Пробой с ретестом | SHORT -> LOSS (Δ=0.120)",
     "23:01 UTC • BNBUSDT | Урок 6: Пробой с ретестом | SHORT -> LOSS (Δ=0.50)",
-    "23:01 UTC • XRPUSDT | Урок 2: Отскок от уровня | LONG -> WIN (Δ=0.0008)"
+    "23:01 UTC • XRPUSDT | Урок 2: Отскок от уровня | LONG -> WIN (Δ=0.0008)",
+    "03:40 UTC • ETHUSDT | Урок 4: Bollinger + RSI | SHORT -> WIN (Δ=-0.12)",
+    "03:40 UTC • BNBUSDT | Урок 4: Bollinger + RSI | SHORT -> WIN (Δ=-0.20)"
   ]
 }
